@@ -2,6 +2,23 @@
 
 Catatan tiap tahap: tanggal, yang dibuat, keputusan penting, kendala, cara mencoba.
 
+## 2026-12-11 — Tahap 2: Simulasi bersama (tanpa jaringan)
+
+**Yang dibuat (semua di `shared/`, murni & deterministik)**
+- `rng.ts`: `mulberry32(seed)` + `randInt`. Tanpa `Math.random`.
+- `constants.ts`: semua angka gameplay terpusat — dunia 1600×900, sel 2 unit (800×450), `DT=1/120`, gravitasi 400, angin ×12/unit, HP 100, stamina (1/2 unit), daki maks 6, jatuh (aman 60, 1/4 per unit, maks 25), garis air `WATER_Y=840`, dataran `PLATEAU_Y=520` di 15%/85%.
+- `terrain.ts`: `generate(seed)` (sinus berlapis + override dataran rata sebagai titik tertinggi agar tak ada penghalang antar-dataran), `isSolid`, `surfaceY`, `surfaceYBelow`, `carve`, `spawnPositions`, `isWater`.
+- `physics.ts`: `simulateShot` (parameter per senjata: kecepatan, gravitasi×, angin×, radius, damage; falloff linear; tabrakan tanah & semut; keluar arena = hilang; menolak sudut di luar rentang & power di luar 0–100), `walkStep` (daki ≤6, selain itu terhalang), `settleFall` (jatuh + damage + tenggelam bila sampai garis air).
+
+**Tes (33 hijau total)** — `terrain.test.ts`: determinisme seed, dataran rata & tertinggi, padat/kosong, carve, spawn, garis air. `physics.test.ts`: sudut di luar rentang ditolak, determinisme lintasan, falloff (pusat penuh/tepi nol/setengah), tembakan kena lawan, **keenam senjata menjangkau lawan dari spawn tanpa angin**, jatuh (aman/jauh/ambang), tenggelam saat kolom dilubangi menembus air, walkStep.
+
+**Keputusan & kendala**
+- Model air: medan padat sampai dasar; `WATER_Y` adalah ambang tenggelam. Secara alami semua permukaan di atas air (aman); tenggelam hanya terjadi bila kawah/ledakan melubangi kolom menembus `WATER_Y` atau terdorong keluar arena. Render air kosmetik menyusul di Tahap 3.
+- Dataran dipaksa menjadi titik tertinggi (semua kolom lain y ≥ `PLATEAU_Y`) agar lintasan antar-dataran tidak terhalang bukit — menjamin keenam senjata bisa saling menjangkau.
+- `simulateShot` murni (tak mengubah terrain/ants); pemanggil menerapkan kawah & damage. Lintasan disampel tiap 3 langkah untuk animasi client.
+
+**Cara mencoba**: `bun test` (33 hijau), `bun run typecheck` (bersih). Belum ada tampilan; render & mode latihan di Tahap 3.
+
 ## 2026-12-11 — Perencanaan
 - Konsep: artillery berbasis giliran bertema semut, PvP online 1v1 dengan pemain sungguhan.
 - Kustomisasi karakter: gender, gaya & warna rambut, alis, mata, mulut, warna kulit. Gaya kartun lucu, digambar dengan kode.

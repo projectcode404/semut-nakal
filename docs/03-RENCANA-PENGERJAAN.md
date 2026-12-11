@@ -33,12 +33,12 @@ Sudah tersedia sejak perencanaan: `db/migrations/001_init.sql` dan `002_weapon.s
 > Status 2026-12-11: kode Tahap 1 selesai & diverifikasi lewat **dev-login** (`/auth/dev`) + `bun test` hijau (19 tes, termasuk verifikasi ID token dengan JWKS buatan sendiri). Satu syarat **menunggu kredensial Google**: uji "login Google sungguhan di localhost" baru bisa dicentang setelah `GOOGLE_CLIENT_ID/SECRET` diisi dan redirect URI `http://localhost:3210/auth/google/callback` didaftarkan.
 
 ## Tahap 2 — Simulasi bersama (tanpa jaringan)
-- [ ] `shared/rng.ts` (mulberry32), `shared/constants.ts`.
-- [ ] `shared/terrain.ts`: `generate(seed)`, `isSolid`, `surfaceY`, `carve`, posisi spawn.
-- [ ] `shared/physics.ts`: `simulateShot` (dengan parameter senjata), `walkStep`, `settleFall`.
-- [ ] Tes determinisme, kawah, jatuh, air, falloff damage, sudut di luar rentang senjata ditolak, keenam senjata bisa menjangkau lawan dari posisi spawn tanpa angin.
+- [x] `shared/rng.ts` (mulberry32), `shared/constants.ts`.
+- [x] `shared/terrain.ts`: `generate(seed)`, `isSolid`, `surfaceY`, `carve`, posisi spawn.
+- [x] `shared/physics.ts`: `simulateShot` (dengan parameter senjata), `walkStep`, `settleFall`.
+- [x] Tes determinisme, kawah, jatuh, air, falloff damage, sudut di luar rentang senjata ditolak, keenam senjata bisa menjangkau lawan dari posisi spawn tanpa angin.
 
-**Selesai jika:** `bun test` hijau.
+**Selesai jika:** `bun test` hijau. ✓ (33 tes hijau, `bun run typecheck` bersih per 2026-12-11)
 
 ## Tahap 3 — Mode latihan lokal (satu layar)
 - [ ] Render medan, langit, air, dekorasi; render semut sementara.
