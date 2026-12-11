@@ -9,6 +9,7 @@ export function renderLogin(root: HTMLElement): void {
     h("h1", {}, "Semut Nakal 🐜"),
     h("p", { class: "sub" }, "Artillery semut, giliran demi giliran. Masuk dulu untuk bermain."),
     h("a", { class: "btn btn--google", href: "/auth/google" }, "Masuk dengan Google"),
+    h("a", { class: "btn btn--ghost", href: "/latihan.html" }, "Coba latihan (tanpa login)"),
     h(
       "p",
       { class: "fine" },

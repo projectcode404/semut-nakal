@@ -16,8 +16,12 @@ export const PLATEAU_HALF_WIDTH = 60; // setengah lebar dataran (unit)
 
 // Simulasi.
 export const DT = 1 / 120; // langkah tetap, deterministik
-export const GRAVITY = 400; // unit/s²
-export const WIND_ACCEL_PER_UNIT = 12; // percepatan horizontal = angin × ini
+export const GRAVITY = 400; // unit/s² (nilai default)
+export const WIND_ACCEL_PER_UNIT = 12; // percepatan horizontal = angin × ini (default)
+
+// Nilai yang bisa disetel saat uji main (panel debug Tahap 3). Default = nilai di atas.
+// Online 1v1 tidak memakai ini (server otoritatif memakai default), jadi determinisme aman.
+export const TUNING = { gravity: GRAVITY, windAccelPerUnit: WIND_ACCEL_PER_UNIT };
 export const WIND_MIN = -10;
 export const WIND_MAX = 10;
 export const MAX_SHOT_STEPS = 120 * 15; // batas aman (15 detik terbang)

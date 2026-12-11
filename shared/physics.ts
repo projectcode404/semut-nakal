@@ -2,8 +2,7 @@
 // Semua langkah waktu tetap DT. Server menjalankan ini; client hanya menganimasikan.
 import {
   DT,
-  GRAVITY,
-  WIND_ACCEL_PER_UNIT,
+  TUNING,
   MAX_SHOT_STEPS,
   STAMINA_PER_UNIT,
   MAX_CLIMB,
@@ -62,8 +61,8 @@ export function simulateShot(
   let x = s.x + facing * 6;
   let y = s.y - MUZZLE_DY;
 
-  const gravity = GRAVITY * w.gravityMul;
-  const windAcc = wind * WIND_ACCEL_PER_UNIT * w.windMul;
+  const gravity = TUNING.gravity * w.gravityMul;
+  const windAcc = wind * TUNING.windAccelPerUnit * w.windMul;
 
   const path: Vec[] = [{ x, y }];
   let impact: Vec | null = null;

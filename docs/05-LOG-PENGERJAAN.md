@@ -2,6 +2,26 @@
 
 Catatan tiap tahap: tanggal, yang dibuat, keputusan penting, kendala, cara mencoba.
 
+## 2026-12-11 — Tahap 3: Mode latihan lokal (satu layar)
+
+**Yang dibuat**
+- Halaman mandiri `public/latihan.html` + bundle `public/src/latihan.ts` (entrypoint kedua di `scripts/build-client.ts`). Tanpa login; murni client memakai simulasi `shared/`.
+- `public/src/game/engine.ts` — `LocalMatch`: dua semut bergiliran, angin acak per giliran (`Math.random`, hanya di client), timer 25 dtk (lewat = giliran berpindah), gerak (stamina) + bidik + tembak sekali, terapkan `simulateShot`→`carve`→`settleFall`, damage jatuh & tenggelam, deteksi menang/seri, efek (floats, booms, getar), `terrainDirty`.
+- `public/src/game/render.ts` — langit, air (di belakang medan, tampak lewat kawah), medan via layer offscreen bitmask (grass/dirt, repaint saat berubah → kawah terlihat), semut (pakai `drawAntPreview`, dibalik sesuai hadap), busur bidik hanya pada rentang sudut senjata, garis bidik pendek (ikut power), proyektil, ledakan, angka damage; `computeView` fit-to-layar + `screenToWorld`.
+- `public/src/latihan.ts` — kanvas (DPR-aware), HUD DOM (HP, timer, angin, power, stamina, pemilih senjata per semut, tombol ◀▶/Tembak), input: keyboard (←→ jalan, ↑↓ sudut, Spasi isi power lalu lepas tembak, D debug, R ulang) & pointer tarik-lepas (sentuh/mouse), panel debug (setel gravitasi, angin×, dan angka senjata giliran; reset default), overlay menang/seri, loop RAF.
+- Tautan "Latihan"/"Coba latihan" ditambahkan di layar Awal & Login.
+- `shared/constants.ts`: objek `TUNING {gravity, windAccelPerUnit}` (mutable, dipakai panel debug); `physics.ts` membacanya. Default = nilai semula → determinisme & online tak terpengaruh (server memakai default).
+
+**Tes (35 hijau total)** — `tests/engine.test.ts` (tanpa DOM): pertandingan penuh sampai ada pemenang (tembakan melukai lawan, yang kalah mati & yang menang hidup), menembak mengubah medan.
+
+**Keputusan & kendala**
+- Kamera: dipilih fit-to-layar + getar kecil (seluruh arena terlihat, enak di HP) alih-alih ikuti-perbesar; bisa disetel nanti.
+- Medan dirender ke canvas offscreen resolusi grid (800×450) lalu diskalakan, di-repaint hanya saat medan berubah → kawah tampak tanpa menggambar 360k sel tiap frame.
+- `Math.random` dipakai untuk angin & seed di `engine.ts` (client/latihan) — tidak melanggar aturan "shared bebas `Math.random`".
+- **Belum diverifikasi manual** di perangkat nyata ("terasa enak"); perlu pemilik mencoba `/latihan.html`.
+
+**Cara mencoba**: `bun run build` lalu `bun run dev` → buka `http://localhost:3210/latihan.html` (atau tombol "Latihan"/"Coba latihan"). `bun test` 35 hijau, `bun run typecheck` bersih.
+
 ## 2026-12-11 — Tahap 2: Simulasi bersama (tanpa jaringan)
 
 **Yang dibuat (semua di `shared/`, murni & deterministik)**

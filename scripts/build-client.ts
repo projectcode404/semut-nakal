@@ -10,7 +10,7 @@ const isProd = process.env.NODE_ENV === "production";
 await rm(outdir, { recursive: true, force: true });
 
 const result = await Bun.build({
-  entrypoints: [join(root, "public", "src", "main.ts")],
+  entrypoints: [join(root, "public", "src", "main.ts"), join(root, "public", "src", "latihan.ts")],
   outdir,
   target: "browser",
   minify: isProd,

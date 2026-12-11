@@ -41,14 +41,16 @@ Sudah tersedia sejak perencanaan: `db/migrations/001_init.sql` dan `002_weapon.s
 **Selesai jika:** `bun test` hijau. ✓ (33 tes hijau, `bun run typecheck` bersih per 2026-12-11)
 
 ## Tahap 3 — Mode latihan lokal (satu layar)
-- [ ] Render medan, langit, air, dekorasi; render semut sementara.
-- [ ] Input sentuh, mouse, keyboard; tarik-lepas untuk membidik.
-- [ ] Animasi proyektil, ledakan, kawah, angka damage, kamera.
-- [ ] Dua semut bergantian di satu perangkat, masing-masing bisa memilih senjata untuk latihan, busur bidik sesuai rentang senjata.
-- [ ] Timer, angin, menang/kalah.
-- [ ] Panel debug (tombol D) untuk menyetel konstanta fisika dan angka tiap senjata.
+- [x] Render medan, langit, air, dekorasi; render semut sementara.
+- [x] Input sentuh, mouse, keyboard; tarik-lepas untuk membidik.
+- [x] Animasi proyektil, ledakan, kawah, angka damage, kamera (getar).
+- [x] Dua semut bergantian di satu perangkat, masing-masing bisa memilih senjata untuk latihan, busur bidik sesuai rentang senjata.
+- [x] Timer, angin, menang/kalah.
+- [x] Panel debug (tombol D) untuk menyetel konstanta fisika dan angka tiap senjata.
 
 **Selesai jika:** satu pertandingan penuh bisa dimainkan di HP dan laptop, dan terasa enak.
+
+> Status 2026-12-11: kode selesai di `/latihan.html` (bundle terpisah, tanpa login). Logika pertandingan penuh diverifikasi otomatis (`tests/engine.test.ts`: tembakan melukai lawan, medan berubah, pertandingan sampai ada pemenang) + typecheck/build bersih. **Uji "terasa enak di HP & laptop" perlu dicoba manual** oleh pemilik di browser (buka `/latihan.html`). Kamera masih fit-to-layar + getar; ikuti-perbesar bisa disetel kemudian bila perlu.
 
 ## Tahap 4 — Kustomisasi karakter lengkap
 - [ ] `shared/avatar.ts`: daftar pilihan, tipe `Avatar`, `isValidAvatar()`.

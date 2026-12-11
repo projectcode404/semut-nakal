@@ -23,6 +23,7 @@ export function renderHome(root: HTMLElement, me: Me, nav: { edit: () => void; l
     statLine,
     h("div", { class: "row" },
       h("button", { class: "btn", onclick: () => alert("Lobi menyusul di tahap berikutnya.") }, "Main"),
+      h("a", { class: "btn btn--ghost", href: "/latihan.html" }, "Latihan"),
       h("button", { class: "btn btn--ghost", onclick: nav.edit }, "Ubah Karakter"),
       h("button", { class: "btn btn--ghost", onclick: nav.logout }, "Keluar"),
     ),
