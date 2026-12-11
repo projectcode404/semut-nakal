@@ -1,22 +1,40 @@
-// Client Tahap 0: buka WebSocket ke /ws dan tampilkan status koneksi.
-const statusEl = document.getElementById("status");
+// Router client Tahap 1: tentukan layar dari /api/me + hash.
+import { getMe, logout } from "./api.ts";
+import { renderLogin } from "./screens/login.ts";
+import { renderOnboarding, renderCharacterEdit } from "./screens/onboarding.ts";
+import { renderHome } from "./screens/home.ts";
 
-function setStatus(text: string, kelas: "menunggu" | "terhubung" | "putus"): void {
-  if (!statusEl) return;
-  statusEl.textContent = text;
-  statusEl.className = `status status--${kelas}`;
-}
+const root = document.getElementById("app");
+if (!root) throw new Error("#app tidak ditemukan");
 
-function connect(): void {
-  const proto = location.protocol === "https:" ? "wss" : "ws";
-  const ws = new WebSocket(`${proto}://${location.host}/ws`);
+async function route(): Promise<void> {
+  const r = root as HTMLElement;
+  let me;
+  try {
+    me = await getMe();
+  } catch {
+    r.textContent = "Gagal menghubungi server.";
+    return;
+  }
 
-  ws.addEventListener("open", () => setStatus("Terhubung", "terhubung"));
-  ws.addEventListener("close", () => {
-    setStatus("Terputus, mencoba lagi…", "putus");
-    setTimeout(connect, 2000);
+  if (!me) return renderLogin(r);
+
+  if (me.needsOnboarding || location.hash === "#onboarding") {
+    return renderOnboarding(r, me, reload);
+  }
+
+  renderHome(r, me, {
+    edit: () => renderCharacterEdit(r, me!, reload),
+    logout: async () => {
+      await logout();
+      reload();
+    },
   });
-  ws.addEventListener("error", () => ws.close());
 }
 
-connect();
+function reload(): void {
+  if (location.hash) history.replaceState(null, "", location.pathname);
+  void route();
+}
+
+void route();

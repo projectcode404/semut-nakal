@@ -58,3 +58,31 @@ Catatan tiap tahap: tanggal, yang dibuat, keputusan penting, kendala, cara menco
   - `.env.example` + `.env` lokal ditambah `POSTGRES_USER/PASSWORD/DB`.
 - **Diverifikasi**: `docker compose config` valid (prod & dev); stack dev `up --build` → client ter-bundle di container, migrasi jalan ke container DB, `/health`=`{"ok":true,"db":true,...}`, index + `/dist/main.js` terlayani, WebSocket `hello`+`pong`. Image produksi (`--target runtime`) juga build sukses. Stack dibersihkan (`down -v`); port 3000/3001 app lain tidak tersentuh.
 - **Cara pakai dev dengan Docker**: `docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build` → `http://localhost:3210`. Alternatif tanpa Docker tetap jalan: `bun run dev` (pakai PostgreSQL host).
+
+## 2026-12-11 — Tahap 1: Akun & login Google
+
+**Yang dibuat**
+- `shared/`: `weapons.ts` (6 senjata + `isAngleInRange`), `avatar.ts` (bounds + `isValidAvatar`), `protocol.ts` (tipe pesan WS awal: hello/ready/kicked/ping/pong/error, `PublicMe` tanpa email).
+- `server/auth/google.ts`: PKCE S256, `buildAuthUrl`, `exchangeCode`, `verifyIdToken` (jose + JWKS; resolver bisa di-inject untuk tes).
+- `server/auth/session.ts`: sesi token 32B (simpan SHA-256), cookie `sid` (Secure mati di http), geser masa berlaku, cabut; cookie `oauth` ditandatangani HS256 (SESSION_SECRET).
+- `server/auth/routes.ts`: `/auth/google`, `/auth/google/callback`, `/auth/logout` (cek Origin), `/auth/dev` (hanya saat `AUTH_DEV_LOGIN=1`).
+- `server/repo/users.ts` & `sessions.ts`: semua query SQL (Bun.SQL template literal).
+- `server/validate.ts` (nickname/avatar/weapon/Origin, `HttpError`), `server/ratelimit.ts` (fixed-window per IP, `clientIp` hanya percaya proxy lokal).
+- `server/api/me.ts`: `/api/me`, `PUT /api/me/profile`, `POST /api/me/weapon`, `/api/nickname-available`, `/api/me/stats`.
+- `server/game/connections.ts`: satu koneksi WS per akun (yang lama di-`kicked`).
+- `server/index.ts`: wiring auth+API+rate limit, `/ws` butuh sesi + profil lengkap, bersih sesi saat start + tiap 24 jam, `online` di `/health` dari jumlah koneksi.
+- Client: `api.ts`, `dom.ts`, `render/ant.ts` (pratinjau semut sederhana), layar `login`/`onboarding`/`home`, router `main.ts`; `privacy.html` & `terms.html`.
+- Tes (19, hijau): `pure` (validasi/senjata), `verify-idtoken` (JWKS + token palsu buatan sendiri, nonce/aud/exp/email_verified/kunci salah), `repo-db` (sesi buat/kedaluwarsa/cabut, nickname 409, weapon_locked 409), `server-integration` (/api/me & /ws tanpa sesi → 401, /auth/dev → 404 saat dev mati, server menolak start saat `AUTH_DEV_LOGIN=1` + produksi).
+
+**Keputusan & kendala**
+- Avatar JSONB: Bun.SQL meng-encode `JSON.stringify(x)::jsonb` sebagai string JSON (jsonb_typeof `string`). Solusi: bind **objek langsung** (`${avatar}`) → jsonb object. 
+- Deteksi unique violation: Bun.SQL menaruh SQLSTATE di `errno` (bukan `code`), jadi `isUniqueViolation` cek keduanya.
+- `chooseWeapon` pakai `WHERE weapon IS NULL`: percobaan kedua tak menyentuh trigger, langsung 409 `weapon_locked` dari repo.
+- Bind-mount Docker dev sempat membuat `public/dist` milik root; ditambahkan `user: ${UID:-1000}:${GID:-1000}` di `docker-compose.dev.yml`.
+- **Belum**: login Google sungguhan belum diuji (menunggu `GOOGLE_CLIENT_ID/SECRET`). Semua jalur lain diverifikasi lewat dev-login.
+
+**Cara mencoba**
+- `bun run dev` → buka `http://localhost:3210`. Di localhost ada kotak "Login dev": isi nick → masuk tanpa Google.
+- Onboarding: nickname (cek ketersediaan langsung) → pembuat karakter (◀▶ + Acak + pratinjau) → pilih senjata (konfirmasi permanen). Lalu layar Awal: statistik, titik koneksi hijau (WS), Ubah Karakter, Keluar.
+- Buka tab kedua & login akun sama → tab pertama menerima `kicked` (indikator jadi merah).
+- `bun run typecheck` bersih, `bun test` hijau.

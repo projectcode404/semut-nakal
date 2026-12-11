@@ -7,6 +7,9 @@ services:
     build:
       context: .
       target: deps        # stage dengan semua dependensi (termasuk dev)
+    # Jalankan sebagai user host agar file yang ditulis ke bind-mount
+    # (mis. public/dist) tidak jadi milik root. Override dgn UID/GID jika perlu.
+    user: "${UID:-1000}:${GID:-1000}"
     environment:
       NODE_ENV: development
       AUTH_DEV_LOGIN: "1"

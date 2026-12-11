@@ -16,19 +16,21 @@ Sudah tersedia sejak perencanaan: `db/migrations/001_init.sql` dan `002_weapon.s
 **Selesai jika:** PostgreSQL lokal berjalan, `bun run db:migrate` sukses, `bun run dev` → `http://localhost:3210` menampilkan "Terhubung", `curl /health` → `{"ok":true,"db":true,...}`, `bun run typecheck` bersih. (Port default 3210; 3000/3001 dipakai app lain di VPS.)
 
 ## Tahap 1 — Akun & login Google
-- [ ] `server/auth/google.ts`: URL login (state, nonce, PKCE S256), tukar code, verifikasi ID token dengan `jose` + JWKS.
-- [ ] `server/auth/session.ts`: buat sesi (token 32 byte, simpan SHA-256), baca cookie, perpanjang, cabut; cookie Secure otomatis mati di http://localhost.
-- [ ] `server/repo/users.ts`, `server/repo/sessions.ts`.
-- [ ] Routes `/auth/google`, `/auth/google/callback`, `/auth/logout`, `/auth/dev` (hanya dev).
-- [ ] `shared/weapons.ts` (data 6 senjata dari `docs/01-GAME-DESIGN.md`).
-- [ ] API `/api/me`, `PUT /api/me/profile`, `POST /api/me/weapon`, `/api/nickname-available`, `/api/me/stats`; cek Origin untuk POST/PUT; rate limit per IP.
-- [ ] `/ws` hanya menerima sesi valid dengan profil lengkap; satu koneksi aktif per akun (yang lama di-`kicked`).
-- [ ] Client: layar Login, layar Onboarding (nickname → pembuat karakter sederhana → pilih senjata dengan konfirmasi permanen), layar Awal dengan tombol Keluar.
-- [ ] `public/privacy.html` dan `public/terms.html` (bahasa sederhana, sesuai `docs/06-DATABASE.md` bagian Privasi).
-- [ ] Bersihkan sesi kedaluwarsa saat start + tiap 24 jam.
-- [ ] Tes: sesi (buat, kedaluwarsa, cabut), validasi nickname, 409 saat nickname terpakai, senjata tidak bisa dipilih dua kali (409 `weapon_locked`), `/ws` menolak tanpa sesi, dev login mati di produksi. Verifikasi ID token diuji dengan JWKS & token palsu buatan sendiri (bukan memanggil Google).
+- [x] `server/auth/google.ts`: URL login (state, nonce, PKCE S256), tukar code, verifikasi ID token dengan `jose` + JWKS.
+- [x] `server/auth/session.ts`: buat sesi (token 32 byte, simpan SHA-256), baca cookie, perpanjang, cabut; cookie Secure otomatis mati di http://localhost.
+- [x] `server/repo/users.ts`, `server/repo/sessions.ts`.
+- [x] Routes `/auth/google`, `/auth/google/callback`, `/auth/logout`, `/auth/dev` (hanya dev).
+- [x] `shared/weapons.ts` (data 6 senjata dari `docs/01-GAME-DESIGN.md`).
+- [x] API `/api/me`, `PUT /api/me/profile`, `POST /api/me/weapon`, `/api/nickname-available`, `/api/me/stats`; cek Origin untuk POST/PUT; rate limit per IP.
+- [x] `/ws` hanya menerima sesi valid dengan profil lengkap; satu koneksi aktif per akun (yang lama di-`kicked`).
+- [x] Client: layar Login, layar Onboarding (nickname → pembuat karakter sederhana → pilih senjata dengan konfirmasi permanen), layar Awal dengan tombol Keluar.
+- [x] `public/privacy.html` dan `public/terms.html` (bahasa sederhana, sesuai `docs/06-DATABASE.md` bagian Privasi).
+- [x] Bersihkan sesi kedaluwarsa saat start + tiap 24 jam.
+- [x] Tes: sesi (buat, kedaluwarsa, cabut), validasi nickname, 409 saat nickname terpakai, senjata tidak bisa dipilih dua kali (409 `weapon_locked`), `/ws` menolak tanpa sesi, dev login mati di produksi. Verifikasi ID token diuji dengan JWKS & token palsu buatan sendiri (bukan memanggil Google).
 
 **Selesai jika:** login Google sungguhan berhasil di localhost (ikuti `docs/07-GOOGLE-LOGIN.md`), onboarding menyimpan nickname, avatar, dan senjata ke database, senjata tidak bisa diganti, refresh halaman tetap login, logout berfungsi, membuka tab kedua menendang koneksi pertama, `bun test` hijau.
+
+> Status 2026-12-11: kode Tahap 1 selesai & diverifikasi lewat **dev-login** (`/auth/dev`) + `bun test` hijau (19 tes, termasuk verifikasi ID token dengan JWKS buatan sendiri). Satu syarat **menunggu kredensial Google**: uji "login Google sungguhan di localhost" baru bisa dicentang setelah `GOOGLE_CLIENT_ID/SECRET` diisi dan redirect URI `http://localhost:3210/auth/google/callback` didaftarkan.
 
 ## Tahap 2 — Simulasi bersama (tanpa jaringan)
 - [ ] `shared/rng.ts` (mulberry32), `shared/constants.ts`.
