@@ -1,140 +1,82 @@
-# 04 — Deploy ke VPS Ubuntu 24.04
+# 04 — Deploy dengan Docker (VPS Ubuntu 24.04)
 
-Untuk VPS 2 core / 4 GB RAM. Jalankan sebagai user biasa dengan `sudo`. Ganti:
-- `game.domainkamu.com` → domain/subdomain milikmu
-- `USERNAME/semut-nakal` → repo GitHub-mu
-- `PASSWORD_KUAT` → kata sandi database (buat dengan `openssl rand -base64 24`)
+VPS ini (2 core / 4 GB) **sudah menjalankan beberapa app produksi lain**. Aturan utama:
 
-Login Google **wajib HTTPS dan domain**, jadi langkah domain tidak bisa dilewati.
+> **Jangan ganggu app lain.** Jangan ubah PostgreSQL, Nginx, atau port milik app lain. App ini berjalan di dalam **Docker** dengan port host sendiri dan database sendiri.
+
+- Port host app ini: **3210** (3000 & 3001 sudah dipakai). Tidak dipublikasikan ke internet langsung — hanya diakses reverse proxy host.
+- Login Google **wajib HTTPS + domain**, jadi langkah subdomain tidak bisa dilewati.
+- Ganti: `game.domainkamu.com` → subdomain milikmu, `USERNAME/semut-nakal` → repo-mu, `PASSWORD_KUAT` → sandi DB (`openssl rand -base64 24`).
+
+Artefak Docker (dibuat pada Tahap 7, disimpan di repo):
+- `Dockerfile` — image Bun untuk server.
+- `docker-compose.yml` — dua service: `app` (server) dan `db` (PostgreSQL 16), jaringan internal, volume data DB, `restart: unless-stopped`.
+- `deploy/nginx-semut-nakal.conf` — **satu vhost tambahan** untuk reverse proxy host.
+- `deploy/backup-db.sh` — `pg_dump` lewat `docker exec`.
 
 ## 1. Domain
-Buat record DNS **A** `game.domainkamu.com` → IP VPS. Tunggu sampai `ping game.domainkamu.com` menunjukkan IP tersebut.
+Buat record DNS **A** `game.domainkamu.com` → IP VPS. Tunggu sampai `ping game.domainkamu.com` menunjukkan IP tersebut. (Reverse proxy host yang membedakan app berdasarkan subdomain.)
 
-## 2. Sistem & firewall
+## 2. Prasyarat di host (hanya jika belum ada)
+Kemungkinan besar Docker, Nginx, dan firewall **sudah terpasang** karena ada app produksi lain. Cek dulu, jangan pasang ulang:
 ```bash
-sudo apt update && sudo apt upgrade -y
-sudo apt install -y git nginx ufw curl unzip postgresql postgresql-contrib
-sudo ufw allow OpenSSH
-sudo ufw allow 'Nginx Full'
-sudo ufw enable
+docker --version && docker compose version   # jika belum ada, pasang Docker Engine resmi
+nginx -v                                      # reverse proxy host yang sudah ada
+sudo ufw status                               # OpenSSH + Nginx Full biasanya sudah aktif
 ```
-PostgreSQL 16 terpasang dan berjalan otomatis. Port 5432 **tidak** dibuka di firewall.
+Jika Docker belum ada:
+```bash
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker "$USER"   # logout/login agar berlaku
+```
+PostgreSQL **tidak** dipasang di host untuk app ini — ia berjalan sebagai container khusus, terpisah dari DB app lain.
 
-## 3. Pasang Bun (untuk semua user)
+## 3. Ambil kode & isi `.env`
 ```bash
-curl -fsSL https://bun.sh/install | sudo BUN_INSTALL=/usr/local bash
-bun --version
-```
-
-## 4. Database
-```bash
-sudo -u postgres psql <<'SQL'
-CREATE ROLE semut LOGIN PASSWORD 'PASSWORD_KUAT';
-CREATE DATABASE semut_nakal OWNER semut;
-SQL
-```
-Pengaturan ringan untuk 4 GB RAM:
-```bash
-sudo tee /etc/postgresql/16/main/conf.d/semut-nakal.conf >/dev/null <<'EOF'
-listen_addresses = 'localhost'
-max_connections = 50
-shared_buffers = 512MB
-effective_cache_size = 1536MB
-work_mem = 8MB
-maintenance_work_mem = 128MB
-EOF
-sudo systemctl restart postgresql
-```
-
-## 5. User aplikasi & kode
-```bash
-sudo useradd --system --create-home --home-dir /opt/semut-nakal --shell /usr/sbin/nologin semut
-sudo -u semut git clone https://github.com/USERNAME/semut-nakal.git /opt/semut-nakal/app
+sudo mkdir -p /opt/semut-nakal && sudo chown "$USER" /opt/semut-nakal
+git clone https://github.com/USERNAME/semut-nakal.git /opt/semut-nakal/app
 cd /opt/semut-nakal/app
-sudo -u semut cp .env.example .env
-sudo -u semut nano .env
+cp .env.example .env
+nano .env
 ```
-Isi `.env`:
+Isi `.env` (dibaca oleh `docker-compose.yml`; jangan commit):
 ```
 NODE_ENV=production
-PORT=3000
+PORT=3210
 APP_URL=https://game.domainkamu.com
-DATABASE_URL=postgres://semut:PASSWORD_KUAT@127.0.0.1:5432/semut_nakal
-SESSION_SECRET=<hasil: openssl rand -base64 48>
+# host "db" = nama service di docker-compose, bukan localhost
+DATABASE_URL=postgres://semut:PASSWORD_KUAT@db:5432/semut_nakal
+POSTGRES_PASSWORD=PASSWORD_KUAT
+SESSION_SECRET=<openssl rand -base64 48>
 GOOGLE_CLIENT_ID=<dari docs/07-GOOGLE-LOGIN.md>
 GOOGLE_CLIENT_SECRET=<dari docs/07-GOOGLE-LOGIN.md>
 AUTH_DEV_LOGIN=0
 ```
 ```bash
-sudo chmod 600 /opt/semut-nakal/app/.env
-sudo -u semut bun install --production --frozen-lockfile
-sudo -u semut bun run build
-sudo -u semut bun run db:migrate
+chmod 600 .env
 ```
 
-## 6. Jalankan sebagai layanan systemd
+## 4. Jalankan dengan Docker Compose
 ```bash
-sudo cp deploy/semut-nakal.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now semut-nakal
-systemctl status semut-nakal
-curl http://localhost:3000/health
+docker compose up -d --build
+docker compose ps
+# migrasi dijalankan di dalam container app:
+docker compose exec app bun run db:migrate
+# cek kesehatan (container memetakan 127.0.0.1:3210 saja, tidak ke publik):
+curl http://127.0.0.1:3210/health
+docker compose logs -f app
 ```
-Isi `deploy/semut-nakal.service`:
-```ini
-[Unit]
-Description=Semut Nakal game server
-After=network.target postgresql.service
-Requires=postgresql.service
+`docker-compose.yml` memetakan port hanya ke loopback host (`127.0.0.1:3210:3210`) agar tidak terbuka ke internet; hanya reverse proxy host yang mengaksesnya. Service `db` tidak memetakan port ke host sama sekali.
 
-[Service]
-Type=simple
-User=semut
-WorkingDirectory=/opt/semut-nakal/app
-EnvironmentFile=/opt/semut-nakal/app/.env
-ExecStart=/usr/local/bin/bun run server/index.ts
-Restart=always
-RestartSec=3
-LimitNOFILE=65535
-NoNewPrivileges=true
-ProtectSystem=strict
-ProtectHome=true
-ReadWritePaths=/opt/semut-nakal
-PrivateTmp=true
-
-[Install]
-WantedBy=multi-user.target
-```
-
-## 7. Nginx (dengan WebSocket)
-```bash
-sudo cp deploy/nginx-semut-nakal.conf /etc/nginx/sites-available/semut-nakal
-sudo sed -i 's/game.domainkamu.com/DOMAIN-ASLIMU/g' /etc/nginx/sites-available/semut-nakal
-sudo ln -s /etc/nginx/sites-available/semut-nakal /etc/nginx/sites-enabled/
-sudo rm -f /etc/nginx/sites-enabled/default
-sudo nginx -t && sudo systemctl reload nginx
-```
-Isi `deploy/nginx-semut-nakal.conf`:
+## 5. Reverse proxy host (tambah SATU vhost, jangan ubah milik app lain)
+`deploy/nginx-semut-nakal.conf` (disalin ke `sites-available` host):
 ```nginx
-limit_conn_zone $binary_remote_addr zone=perip:10m;
-limit_req_zone  $binary_remote_addr zone=auth:10m rate=10r/m;
-
 server {
     listen 80;
     server_name game.domainkamu.com;
 
-    location /auth/ {
-        limit_req zone=auth burst=10 nodelay;
-        proxy_pass http://127.0.0.1:3000;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-
     location /ws {
-        limit_conn perip 5;
-        proxy_pass http://127.0.0.1:3000;
+        proxy_pass http://127.0.0.1:3210;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
@@ -145,8 +87,7 @@ server {
     }
 
     location / {
-        limit_conn perip 20;
-        proxy_pass http://127.0.0.1:3000;
+        proxy_pass http://127.0.0.1:3210;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -154,56 +95,62 @@ server {
     }
 }
 ```
-Server hanya mempercayai `X-Real-IP` jika request datang dari 127.0.0.1.
-
-## 8. HTTPS
 ```bash
-sudo apt install -y certbot python3-certbot-nginx
-sudo certbot --nginx -d game.domainkamu.com
+sudo cp deploy/nginx-semut-nakal.conf /etc/nginx/sites-available/semut-nakal
+sudo sed -i 's/game.domainkamu.com/DOMAIN-ASLIMU/g' /etc/nginx/sites-available/semut-nakal
+sudo ln -s /etc/nginx/sites-available/semut-nakal /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx    # hanya reload; jangan hapus vhost lain
+```
+Server hanya mempercayai `X-Real-IP`/`X-Forwarded-For` dari 127.0.0.1 (lihat `server/config`/`validate` pada tahap terkait).
+
+## 6. HTTPS
+```bash
+sudo certbot --nginx -d game.domainkamu.com   # certbot sudah ada jika app lain pakai HTTPS
 ```
 Lalu daftarkan `https://game.domainkamu.com/auth/google/callback` di Google (lihat `docs/07-GOOGLE-LOGIN.md`).
 
-## 9. Backup database harian
-```bash
-sudo mkdir -p /var/backups/semut-nakal && sudo chown postgres /var/backups/semut-nakal
-sudo cp deploy/backup-db.sh /usr/local/bin/semut-nakal-backup && sudo chmod +x /usr/local/bin/semut-nakal-backup
-echo '30 3 * * * postgres /usr/local/bin/semut-nakal-backup' | sudo tee /etc/cron.d/semut-nakal-backup
-```
-Isi `deploy/backup-db.sh`:
+## 7. Backup database harian (lewat container)
+`deploy/backup-db.sh`:
 ```bash
 #!/usr/bin/env bash
 set -euo pipefail
 DIR=/var/backups/semut-nakal
-pg_dump -Fc semut_nakal > "$DIR/semut_nakal-$(date +%F).dump"
+mkdir -p "$DIR"
+cd /opt/semut-nakal/app
+docker compose exec -T db pg_dump -Fc -U semut semut_nakal > "$DIR/semut_nakal-$(date +%F).dump"
 find "$DIR" -name '*.dump' -mtime +14 -delete
 ```
-Sebaiknya salin backup ke tempat lain juga (penyimpanan objek atau komputer lain) secara berkala.
+```bash
+sudo cp deploy/backup-db.sh /usr/local/bin/semut-nakal-backup && sudo chmod +x /usr/local/bin/semut-nakal-backup
+echo '30 3 * * * root /usr/local/bin/semut-nakal-backup' | sudo tee /etc/cron.d/semut-nakal-backup
+```
+Salin backup ke tempat lain secara berkala. Uji restore sesekali: `docker compose exec -T db pg_restore -U semut -d semut_nakal_tes < backup.dump`.
 
-## 10. Update versi baru
+## 8. Update versi baru
 ```bash
 cd /opt/semut-nakal/app
-sudo -u semut git pull
-sudo -u semut bun install --production --frozen-lockfile
-sudo -u semut bun run build
-sudo -u semut bun run db:migrate
-sudo systemctl restart semut-nakal
+git pull
+docker compose up -d --build
+docker compose exec app bun run db:migrate
 ```
-Restart memutus match yang sedang berjalan; lakukan saat sepi.
+Rebuild memutus match yang sedang berjalan; lakukan saat sepi.
 
-## 11. Pemantauan
+## 9. Pemantauan
 ```bash
-systemctl status semut-nakal
-journalctl -u semut-nakal -f
+docker compose ps
+docker compose logs -f app
 curl https://game.domainkamu.com/health
-sudo -u postgres psql semut_nakal -c "SELECT count(*) FROM users;"
+docker compose exec -T db psql -U semut semut_nakal -c "SELECT count(*) FROM users;"
+docker stats --no-stream   # pantau CPU/memori agar tidak menekan app lain
 ```
 
 ## Pemecahan masalah
 | Gejala | Cek |
 |---|---|
-| 502 Bad Gateway | `systemctl status semut-nakal`, `journalctl -u semut-nakal -n 100` |
-| Server gagal start: env kosong | Lengkapi `.env`, cek izin baca untuk user `semut` |
-| `/health` → `db:false` | `systemctl status postgresql`, `DATABASE_URL` benar |
-| Login Google `redirect_uri_mismatch` | `APP_URL` harus persis `https://game.domainkamu.com` (tanpa garis miring akhir) dan terdaftar di Google |
+| 502 Bad Gateway | `docker compose ps`, `docker compose logs app`; apakah port 3210 hidup di 127.0.0.1 |
+| App gagal start: env kosong | Lengkapi `.env`, pastikan `docker-compose.yml` membaca `env_file: .env` |
+| `/health` → `db:false` | `docker compose logs db`, `DATABASE_URL` memakai host `db` (bukan localhost) |
+| Login Google `redirect_uri_mismatch` | `APP_URL` harus persis `https://game.domainkamu.com` dan terdaftar di Google |
+| Port bentrok | 3210 juga terpakai? pilih port host lain di `.env` + `docker-compose.yml`, jangan sentuh 3000/3001/8080 |
 | Sudah login tapi tidak bisa cari lawan | Header Upgrade/Connection di blok `/ws` Nginx |
-| Sertifikat gagal | DNS belum mengarah ke VPS, port 80 tertutup di firewall penyedia VPS |
+| Mengganggu app lain | Jangan hapus vhost lain, jangan ubah port mereka; batasi resource container jika perlu (`deploy.resources` / `--memory`) |

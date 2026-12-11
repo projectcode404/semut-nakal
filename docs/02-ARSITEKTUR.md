@@ -12,8 +12,10 @@
 | Login | **Google OAuth 2.0 / OpenID Connect**, authorization code + PKCE | Wajib login sebelum main |
 | Client | Vanilla TS + Canvas 2D, di-bundle dengan `Bun.build` | Ringan di HP |
 | Tes | `bun test` | Bawaan |
-| Proses | systemd | Bawaan Ubuntu, restart otomatis |
-| Proxy | Nginx + Let's Encrypt | HTTPS + upgrade WebSocket |
+| Proses | **Docker + Docker Compose** | VPS sudah menjalankan beberapa app produksi lain; container mengisolasi app ini agar tidak mengganggu mereka. Restart otomatis lewat `restart: unless-stopped`. |
+| Proxy | Nginx + Let's Encrypt (reverse proxy yang sudah ada di host) | HTTPS + upgrade WebSocket; tambahkan satu vhost baru yang meneruskan ke port host container. Jangan ubah vhost app lain. |
+
+> **Catatan deploy (keputusan 2026-12-11):** Deploy memakai **Docker**, bukan install langsung di host. VPS ini menjalankan app produksi lain — jangan sentuh PostgreSQL, Nginx, atau port milik app lain. App ini memakai port host sendiri (default **3210**, 3000/3001 sudah dipakai) dan database sendiri (container PostgreSQL terpisah atau database khusus). Detail di `docs/04-DEPLOY-UBUNTU.md`.
 
 Dependensi produksi: **satu saja**, `jose` (verifikasi tanda tangan ID token Google via JWKS). Selebihnya bawaan Bun.
 
@@ -79,10 +81,12 @@ semut-nakal/
 │   │   └── audio.ts
 │   └── dist/                     # hasil build (di-.gitignore)
 ├── tests/
+├── Dockerfile                   # image Bun untuk server (Tahap 7)
+├── docker-compose.yml           # service app + db PostgreSQL (Tahap 7)
+├── .dockerignore
 └── deploy/
-    ├── semut-nakal.service      # unit systemd
-    ├── nginx-semut-nakal.conf
-    └── backup-db.sh
+    ├── nginx-semut-nakal.conf   # satu vhost tambahan untuk reverse proxy host
+    └── backup-db.sh             # pg_dump lewat docker exec
 ```
 
 ## Alur login (Google OAuth, wajib)

@@ -13,7 +13,7 @@ Sudah tersedia sejak perencanaan: `db/migrations/001_init.sql` dan `002_weapon.s
 - [x] Header keamanan dasar (CSP, nosniff, referrer-policy).
 - [x] `public/index.html` menampilkan "Terhubung" setelah WebSocket terbuka.
 
-**Selesai jika:** PostgreSQL lokal berjalan, `bun run db:migrate` sukses, `bun run dev` → `http://localhost:3000` menampilkan "Terhubung", `curl /health` → `{"ok":true,"db":true,...}`, `bun run typecheck` bersih.
+**Selesai jika:** PostgreSQL lokal berjalan, `bun run db:migrate` sukses, `bun run dev` → `http://localhost:3210` menampilkan "Terhubung", `curl /health` → `{"ok":true,"db":true,...}`, `bun run typecheck` bersih. (Port default 3210; 3000/3001 dipakai app lain di VPS.)
 
 ## Tahap 1 — Akun & login Google
 - [ ] `server/auth/google.ts`: URL login (state, nonce, PKCE S256), tukar code, verifikasi ID token dengan `jose` + JWKS.

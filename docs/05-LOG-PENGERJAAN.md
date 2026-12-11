@@ -35,12 +35,18 @@ Catatan tiap tahap: tanggal, yang dibuat, keputusan penting, kendala, cara menco
 - Kredensial Google dibiarkan kosong di dev; server tetap jalan (wajib hanya saat `NODE_ENV=production`).
 
 **Kendala**
-- Port 3000 di mesin dev ini sudah dipakai aplikasi lain (SvelteKit), sehingga server gagal `EADDRINUSE` di 3000. Verifikasi dijalankan di `PORT=3100`. Default tetap 3000 (`.env`); cukup hentikan proses lain atau ubah `PORT` untuk memakai 3000.
+- Port 3000 di mesin dev ini sudah dipakai aplikasi lain (SvelteKit), sehingga server gagal `EADDRINUSE` di 3000. (Ditindaklanjuti dengan keputusan port di bawah.)
 
 **Cara mencoba**
 - `bun install`
 - `bun run db:migrate` → menerapkan `001_init.sql` dan `002_weapon.sql`.
 - `bun run build` → `public/dist/main.js`.
-- `bun run dev` → buka `http://localhost:3000`, muncul **Terhubung**.
-- `curl http://localhost:3000/health` → `{"ok":true,"db":true,"matches":0,"online":0,"uptime":...}`.
+- `bun run dev` → buka `http://localhost:3210`, muncul **Terhubung**.
+- `curl http://localhost:3210/health` → `{"ok":true,"db":true,"matches":0,"online":0,"uptime":...}`.
 - `bun run typecheck` bersih, `bun test` hijau (4 tes).
+
+## 2026-12-11 — Keputusan: port & deploy Docker
+
+- **Port**: default diubah dari 3000 → **3210**. VPS menjalankan beberapa app produksi lain; 3000 & 3001 sudah dipakai. Diubah di `server/config.ts` (fallback), `.env.example`, `.env` lokal, dan referensi di docs 02/03/04/07. Port tetap bisa di-override lewat `PORT` di `.env`.
+- **Deploy**: diputuskan memakai **Docker + Docker Compose**, bukan install langsung di host (sebelumnya systemd + PostgreSQL/Nginx di host). Alasan: isolasi dari app produksi lain di VPS yang sama — jangan sentuh PostgreSQL/Nginx/port milik app lain. App punya container DB sendiri dan port host sendiri (3210, hanya di loopback), reverse proxy host cukup ditambah satu vhost.
+- `docs/04-DEPLOY-UBUNTU.md` ditulis ulang untuk alur Docker; `docs/02-ARSITEKTUR.md` (tabel stack + struktur folder) disesuaikan. Artefak `Dockerfile`/`docker-compose.yml`/vhost/backup dibuat pada **Tahap 7**, belum sekarang.

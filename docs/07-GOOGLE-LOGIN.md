@@ -25,10 +25,10 @@ Dikerjakan sekali oleh pemilik proyek di Google Cloud Console. Hasilnya dua nila
 2. Application type: **Web application**. Nama: `semut-nakal-web`.
 3. **Authorized JavaScript origins**:
    - `https://game.domainkamu.com`
-   - `http://localhost:3000` (untuk pengembangan)
+   - `http://localhost:3210` (untuk pengembangan; port 3000/3001 dipakai app lain)
 4. **Authorized redirect URIs**:
    - `https://game.domainkamu.com/auth/google/callback`
-   - `http://localhost:3000/auth/google/callback`
+   - `http://localhost:3210/auth/google/callback`
 5. Simpan. Salin **Client ID** dan **Client secret**.
 
 ## 4. Isi `.env`
@@ -37,7 +37,7 @@ APP_URL=https://game.domainkamu.com
 GOOGLE_CLIENT_ID=xxxxxxxx.apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=xxxxxxxx
 ```
-Di laptop untuk pengembangan: `APP_URL=http://localhost:3000`.
+Di laptop untuk pengembangan: `APP_URL=http://localhost:3210`.
 
 Client secret jangan pernah di-commit atau ditempel ke chat publik. Jika bocor, buat secret baru di halaman client yang sama dan hapus yang lama.
 

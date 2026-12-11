@@ -30,7 +30,7 @@ function loadConfig(): Config {
   const nodeEnv = process.env.NODE_ENV === "production" ? "production" : "development";
   const isProd = nodeEnv === "production";
 
-  const portRaw = process.env.PORT ?? "3000";
+  const portRaw = process.env.PORT ?? "3210";
   const port = Number(portRaw);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     fail(`PORT tidak valid: "${portRaw}".`);
