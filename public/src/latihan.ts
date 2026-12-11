@@ -51,7 +51,11 @@ const hudBottom = h(
 
 const overlay = h("div", { class: "over hidden" });
 const debugPanel = h("div", { class: "debug hidden" });
-const hint = h("div", { class: "hint" }, "Tarik dari semut lalu lepas untuk menembak · ◀▶ jalan · D = debug");
+const hint = h(
+  "div",
+  { class: "hint" },
+  "Tahan Tembak / Spasi untuk isi power lalu lepas · atau tarik-lepas dari semut · ◀▶ jalan · D = debug",
+);
 
 root.append(canvas, hudTop, hudBottom, hint, overlay, debugPanel);
 
@@ -80,8 +84,22 @@ function newMatch(): void {
 }
 
 // ---- Input ----
+// Laju pengisian power saat menahan (persen/detik). Lebih kecil = jeda lebih
+// panjang & lebih mudah dibidik (gaya Gunbound: isi dari 0 lalu lepas).
+const POWER_CHARGE_RATE = 34;
 let charging = false;
 let dragging = false;
+
+function startCharge(): void {
+  if (match.phase !== "aim" || charging) return;
+  charging = true;
+  match.setPower(0); // mulai dari nol agar ada sapuan penuh 0→100
+}
+function releaseCharge(): void {
+  if (!charging) return;
+  charging = false;
+  match.fire();
+}
 
 document.addEventListener("keydown", (e) => {
   if (e.repeat && e.code !== "ArrowUp" && e.code !== "ArrowDown") return;
@@ -90,7 +108,7 @@ document.addEventListener("keydown", (e) => {
     case "ArrowRight": match.moveDir = 1; break;
     case "ArrowUp": match.aimBy(2); break;
     case "ArrowDown": match.aimBy(-2); break;
-    case "Space": charging = true; e.preventDefault(); break;
+    case "Space": startCharge(); e.preventDefault(); break;
     case "KeyD": toggleDebug(); break;
     case "KeyR": newMatch(); break;
   }
@@ -99,10 +117,7 @@ document.addEventListener("keyup", (e) => {
   if ((e.code === "ArrowLeft" && match.moveDir === -1) || (e.code === "ArrowRight" && match.moveDir === 1)) {
     match.moveDir = 0;
   }
-  if (e.code === "Space" && charging) {
-    charging = false;
-    match.fire();
-  }
+  if (e.code === "Space") releaseCharge();
 });
 
 function holdMove(btn: HTMLElement, dir: 1 | -1) {
@@ -114,7 +129,14 @@ function holdMove(btn: HTMLElement, dir: 1 | -1) {
 }
 holdMove(btnLeft, -1);
 holdMove(btnRight, 1);
-btnFire.addEventListener("click", () => match.fire());
+// Tahan Tembak untuk mengisi power (lepas untuk menembak) — sama seperti Spasi.
+btnFire.addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  btnFire.setPointerCapture(e.pointerId);
+  startCharge();
+});
+btnFire.addEventListener("pointerup", releaseCharge);
+btnFire.addEventListener("pointercancel", releaseCharge);
 
 // Tarik-lepas pada kanvas (sentuh & mouse) → atur sudut & power.
 canvas.addEventListener("pointerdown", (e) => {
@@ -190,7 +212,7 @@ function frame(now: number): void {
   const dt = Math.min(50, now - last);
   last = now;
 
-  if (charging && match.phase === "aim") match.setPower(Math.min(100, match.power + (dt / 1000) * 80));
+  if (charging && match.phase === "aim") match.setPower(Math.min(100, match.power + (dt / 1000) * POWER_CHARGE_RATE));
   match.step(dt);
   if (match.terrainDirty) { layer.repaint(); match.terrainDirty = false; }
 
