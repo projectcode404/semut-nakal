@@ -1,0 +1,21 @@
+# Rahasia & lingkungan
+.env
+.env.local
+
+# Dependensi
+node_modules/
+
+# Hasil build client
+public/dist/
+
+# Log & dump database
+*.log
+logs/
+*.dump
+*.sql.gz
+
+# OS / editor
+.DS_Store
+*.swp
+.vscode/
+.idea/

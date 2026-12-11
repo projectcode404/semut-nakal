@@ -1,0 +1,5 @@
+# Konfigurasi Bun untuk Semut Nakal.
+
+[test]
+# Muat variabel dari .env saat menjalankan `bun test`.
+preload = []

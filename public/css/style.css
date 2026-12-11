@@ -1,0 +1,69 @@
+:root {
+  --hijau: #2b7a2b;
+  --hijau-tua: #1f5a1f;
+  --tanah: #8a5a2b;
+  --krem: #fdf6e3;
+  --teks: #22331f;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--teks);
+  background: linear-gradient(180deg, #bfe3ff 0%, #e8f7d6 60%, var(--tanah) 100%);
+  display: grid;
+  place-items: center;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+.layar {
+  text-align: center;
+  background: var(--krem);
+  border: 4px solid var(--hijau-tua);
+  border-radius: 18px;
+  padding: 2rem 2.5rem;
+  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.15);
+}
+
+h1 {
+  margin: 0 0 0.25rem;
+  font-size: 2rem;
+  color: var(--hijau-tua);
+}
+
+.sub {
+  margin: 0 0 1.25rem;
+  color: #4a5a44;
+}
+
+.status {
+  display: inline-block;
+  font-weight: 700;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+}
+
+.status--menunggu {
+  background: #ffe9a8;
+  color: #7a5a00;
+}
+
+.status--terhubung {
+  background: #c8f0c0;
+  color: var(--hijau-tua);
+}
+
+.status--putus {
+  background: #ffd2d2;
+  color: #8a1f1f;
+}
