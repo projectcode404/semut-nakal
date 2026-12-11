@@ -49,4 +49,12 @@ Catatan tiap tahap: tanggal, yang dibuat, keputusan penting, kendala, cara menco
 
 - **Port**: default diubah dari 3000 → **3210**. VPS menjalankan beberapa app produksi lain; 3000 & 3001 sudah dipakai. Diubah di `server/config.ts` (fallback), `.env.example`, `.env` lokal, dan referensi di docs 02/03/04/07. Port tetap bisa di-override lewat `PORT` di `.env`.
 - **Deploy**: diputuskan memakai **Docker + Docker Compose**, bukan install langsung di host (sebelumnya systemd + PostgreSQL/Nginx di host). Alasan: isolasi dari app produksi lain di VPS yang sama — jangan sentuh PostgreSQL/Nginx/port milik app lain. App punya container DB sendiri dan port host sendiri (3210, hanya di loopback), reverse proxy host cukup ditambah satu vhost.
-- `docs/04-DEPLOY-UBUNTU.md` ditulis ulang untuk alur Docker; `docs/02-ARSITEKTUR.md` (tabel stack + struktur folder) disesuaikan. Artefak `Dockerfile`/`docker-compose.yml`/vhost/backup dibuat pada **Tahap 7**, belum sekarang.
+- `docs/04-DEPLOY-UBUNTU.md` ditulis ulang untuk alur Docker; `docs/02-ARSITEKTUR.md` (tabel stack + struktur folder) disesuaikan.
+- **Berkas Docker dibuat lebih awal (atas permintaan, termasuk untuk dev):**
+  - `Dockerfile` — multi-stage (deps → builder → runtime). Runtime pakai `bun install --production` (hanya `jose`) + source + `public/dist` dari stage builder, jalan sebagai user non-root `bun`.
+  - `docker-compose.yml` — service `app` + `db` (postgres:16). `app` memetakan port hanya ke `127.0.0.1:${PORT}`; `db` tanpa port ke host, volume `db-data`, healthcheck. `DATABASE_URL` disusun dari `POSTGRES_*` dengan host `db` (menimpa nilai host-run).
+  - `docker-compose.dev.yml` — override dev: bind-mount source, `node_modules` dari image, `AUTH_DEV_LOGIN=1`, command `build → db:migrate → bun --watch`. DB dev diekspos di `127.0.0.1:5434` (5432/5433 dipakai app lain).
+  - `.dockerignore`, `deploy/nginx-semut-nakal.conf` (satu vhost), `deploy/backup-db.sh` (pg_dump via `docker compose exec`).
+  - `.env.example` + `.env` lokal ditambah `POSTGRES_USER/PASSWORD/DB`.
+- **Diverifikasi**: `docker compose config` valid (prod & dev); stack dev `up --build` → client ter-bundle di container, migrasi jalan ke container DB, `/health`=`{"ok":true,"db":true,...}`, index + `/dist/main.js` terlayani, WebSocket `hello`+`pong`. Image produksi (`--target runtime`) juga build sukses. Stack dibersihkan (`down -v`); port 3000/3001 app lain tidak tersentuh.
+- **Cara pakai dev dengan Docker**: `docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build` → `http://localhost:3210`. Alternatif tanpa Docker tetap jalan: `bun run dev` (pakai PostgreSQL host).

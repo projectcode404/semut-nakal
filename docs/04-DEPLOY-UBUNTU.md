@@ -8,11 +8,20 @@ VPS ini (2 core / 4 GB) **sudah menjalankan beberapa app produksi lain**. Aturan
 - Login Google **wajib HTTPS + domain**, jadi langkah subdomain tidak bisa dilewati.
 - Ganti: `game.domainkamu.com` → subdomain milikmu, `USERNAME/semut-nakal` → repo-mu, `PASSWORD_KUAT` → sandi DB (`openssl rand -base64 24`).
 
-Artefak Docker (dibuat pada Tahap 7, disimpan di repo):
-- `Dockerfile` — image Bun untuk server.
-- `docker-compose.yml` — dua service: `app` (server) dan `db` (PostgreSQL 16), jaringan internal, volume data DB, `restart: unless-stopped`.
+Artefak Docker (sudah ada di repo):
+- `Dockerfile` — image Bun multi-stage untuk server.
+- `docker-compose.yml` — dua service: `app` (server) dan `db` (PostgreSQL 16), jaringan internal, volume data DB, `restart: unless-stopped`, healthcheck DB.
+- `docker-compose.dev.yml` — override untuk pengembangan (hot-reload, bind-mount, DB diekspos di `127.0.0.1:5434`).
+- `.dockerignore`.
 - `deploy/nginx-semut-nakal.conf` — **satu vhost tambahan** untuk reverse proxy host.
-- `deploy/backup-db.sh` — `pg_dump` lewat `docker exec`.
+- `deploy/backup-db.sh` — `pg_dump` lewat `docker compose exec`.
+
+Pengembangan lokal dengan Docker:
+```bash
+cp .env.example .env   # cukup; nilai dev sudah masuk akal
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+# → http://localhost:3210  (build client + migrasi otomatis dijalankan)
+```
 
 ## 1. Domain
 Buat record DNS **A** `game.domainkamu.com` → IP VPS. Tunggu sampai `ping game.domainkamu.com` menunjukkan IP tersebut. (Reverse proxy host yang membedakan app berdasarkan subdomain.)

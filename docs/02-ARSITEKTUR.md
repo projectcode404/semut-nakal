@@ -81,12 +81,13 @@ semut-nakal/
 │   │   └── audio.ts
 │   └── dist/                     # hasil build (di-.gitignore)
 ├── tests/
-├── Dockerfile                   # image Bun untuk server (Tahap 7)
-├── docker-compose.yml           # service app + db PostgreSQL (Tahap 7)
+├── Dockerfile                   # image Bun multi-stage untuk server
+├── docker-compose.yml           # service app + db PostgreSQL (produksi)
+├── docker-compose.dev.yml       # override pengembangan (hot-reload)
 ├── .dockerignore
 └── deploy/
     ├── nginx-semut-nakal.conf   # satu vhost tambahan untuk reverse proxy host
-    └── backup-db.sh             # pg_dump lewat docker exec
+    └── backup-db.sh             # pg_dump lewat docker compose exec
 ```
 
 ## Alur login (Google OAuth, wajib)

@@ -1,0 +1,16 @@
+# Jangan masukkan ke image / konteks build.
+.git
+.gitignore
+node_modules
+public/dist
+.env
+.env.local
+*.log
+logs
+*.dump
+*.sql.gz
+docs
+README.md
+.vscode
+.idea
+.DS_Store

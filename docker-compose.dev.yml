@@ -1,0 +1,26 @@
+# Override untuk pengembangan: hot-reload + source di-bind-mount.
+# Pakai:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+#   (migrasi otomatis dijalankan sebelum server start)
+services:
+  app:
+    build:
+      context: .
+      target: deps        # stage dengan semua dependensi (termasuk dev)
+    environment:
+      NODE_ENV: development
+      AUTH_DEV_LOGIN: "1"
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    volumes:
+      - .:/app                 # source langsung dari host
+      - /app/node_modules      # pertahankan node_modules dari image
+    # Build client sekali, migrasi, lalu jalankan server dengan auto-reload.
+    command: >-
+      sh -c "bun run build &&
+             bun run db:migrate &&
+             bun --watch server/index.ts"
+
+  db:
+    ports:
+      # Boleh diinspeksi dari host; 5432/5433 dipakai app lain, jadi pakai 5434.
+      - "127.0.0.1:5434:5432"
